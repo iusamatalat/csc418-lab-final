@@ -43,7 +43,7 @@ PAGE = """<!doctype html>
 
 def validate(data):
     """Return a list of error messages. An empty list means the data is valid."""
-    errors = [f"{label} is required." for key, label in FIELDS if not data.get(key, "").strip()]
+    errors = [f"{label} is required." for key, label in FIELDS if not data.get(key, "").strip() and key != "registration_number"]
     url = data.get("submission_url", "").strip()
     if url:
         parsed = urlparse(url)
