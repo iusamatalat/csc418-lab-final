@@ -47,6 +47,30 @@ pipeline {
                 sh 'docker compose ps'
             }
         }
+        stage('Push Image') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DH_USER', passwordVariable: 'DH_TOKEN')]) {
+                    sh '''
+                        TAG=$(git rev-parse HEAD)
+                        echo "$DH_TOKEN" | docker login -u "$DH_USER" --password-stdin
+                        docker tag "$IMAGE" "$DH_USER/submission-portal:$TAG"
+                        docker push "$DH_USER/submission-portal:$TAG"
+                    '''
+                }
+            }
+            post {
+                always {
+                    sh 'docker logout'
+                }
+            }
+        }
+        stage('Health Check') {
+            steps {
+                sh 'docker compose up -d --no-build --wait --wait-timeout 60 portal'
+                sh 'curl --fail --retry 10 --retry-delay 3 --retry-all-errors http://host.docker.internal:5000/health'
+                sh 'docker compose ps'
+            }
+        }
     }
     post {
         always {
